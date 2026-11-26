@@ -1,0 +1,14 @@
+<web-view
+  wx:if="{{showWeb && url}}"
+  src="{{url}}"
+  bindload="onWebLoad"
+  binderror="onWebError"
+  bindmessage="onMessage"
+></web-view>
+
+<view wx:else class="boot">
+  <view class="boot-logo">旅迹</view>
+  <view class="boot-title">旅迹AI旅行规划师</view>
+  <view class="boot-sub">{{tip}}</view>
+  <button wx:if="{{failed}}" class="boot-btn" bindtap="retry">重新加载</button>
+</view>

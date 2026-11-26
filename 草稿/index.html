@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · 角色微交互 Demo</title>
+<style>
+  /* ===== 设计变量 ===== */
+  :root {
+    --bg: #1B1F2A;        /* 深色底 */
+    --cream: #F7E3C3;     /* 奶油 */
+    --tomato: #E2603F;    /* 番茄红 */
+    --mustard: #E8B44A;   /* 芥末黄 */
+    --mint: #6FD8D2;      /* 薄荷绿 */
+    --fog: #A9C7DE;       /* 雾蓝 */
+
+    --ink: #2B2118;       /* 角色描边深棕 */
+    --blush: #F09A80;     /* 腮红 */
+
+    --panel: #232838;
+    --field-bg: #171B26;
+    --line: #3A4157;
+    --muted: #9AA3B8;
+    --muted2: #6B7590;
+    --radius: 14px;
+    --hard-shadow: 3px 3px 0 rgba(0, 0, 0, .35);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 120px 20px 60px;
+    background: var(--bg);
+    color: var(--cream);
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  }
+
+  /* ===== 舞台：卡片 + 角色共用定位上下文 ===== */
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 940px;
+  }
+
+  /* ===== 大卡：左插画 + 右表单 ===== */
+  .card {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: visible; /* 让狗和小人能露到卡片外面 */
+  }
+
+  /* 左半：插画区 */
+  .hero {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 48px 40px;
+    border-right: 1px solid var(--line);
+    border-radius: var(--radius) 0 0 var(--radius);
+    background: rgba(255, 255, 255, 0.018);
+  }
+  .brand-logo {
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--bg);
+    background: var(--mustard);
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: var(--hard-shadow);
+  }
+  .brand h2 {
+    margin: 0;
+    font-size: 34px;
+    letter-spacing: 4px;
+    color: var(--cream);
+  }
+  .brand .en {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--mustard);
+    text-transform: uppercase;
+  }
+  .brand .line {
+    margin: 18px 0 0;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* 右半：表单 */
+  .auth {
+    flex: 0 0 380px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 36px 32px;
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .auth h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    letter-spacing: 1px;
+    color: var(--cream);
+  }
+  .auth .sub {
+    margin: 0 0 24px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .field { margin-bottom: 16px; }
+  .field label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .field input {
+    width: 100%;
+    padding: 11px 13px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--cream);
+    background: var(--field-bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: none;
+  }
+  .field input:focus {
+    border-color: var(--mint);
+    box-shadow: 0 0 0 3px rgba(111, 216, 210, 0.18);
+  }
+  .field input::placeholder { color: var(--muted2); }
+
+  .remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 20px;
+  }
+  .remember input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--tomato);
+    cursor: pointer;
+  }
+  .remember label {
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    letter-spacing: 1px;
+    color: #fff;
+    background: var(--tomato);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: #F0714F; }
+
+  .links {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 16px;
+    font-size: 13px;
+  }
+  .links a {
+    color: var(--fog);
+    text-decoration: none;
+  }
+  .links a:hover {
+    color: var(--mint);
+    text-decoration: underline;
+  }
+
+  /* ===== 角色：纯装饰，禁止交互 ===== */
+  .dog,
+  .char {
+    position: absolute;
+    pointer-events: none;
+  }
+  .dog svg,
+  .char svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* 小狗「豆豆」：趴在卡片上沿，头朝右下方看向表单 */
+  .dog {
+    z-index: 3;
+    left: 34%;
+    bottom: calc(100% - 22px);
+    width: 200px;
+  }
+
+  /* 两个几何小人：从卡片左右两侧探出身，只让内侧一小截被卡片挡住 */
+  .char { z-index: 1; }
+  .char-a { left: -96px; bottom: 88px; width: 128px; }
+  .char-b { right: -96px; bottom: 56px; width: 124px; }
+
+  /* ===== 第 4 步：偷看用户名 → 吃惊 =====
+     状态类挂在 body 上：is-peek（前倾 + 气泡）/ is-shock（O 型嘴 + 视线锁定）
+     所有规则都带 :not(.is-shield)，后续密码态自动拥有更高优先级 */
+  .dog-inner {
+    transition: transform .22s ease;
+    transform-origin: 50% 100%;
+  }
+  body.is-peek:not(.is-shield):not(.is-success) .dog-inner {
+    transform: translate(8px, 4px) rotate(5deg);
+  }
+
+  /* 气泡：绝对定位在狗的右侧，完全不参与卡片布局 */
+  .dog-bubble {
+    position: absolute;
+    left: 84%;
+    top: 40px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--cream);
+    background: var(--panel);
+    border: 2px solid var(--ink);
+    box-shadow: var(--hard-shadow);
+    opacity: 0;
+    transform: translateY(6px) scale(.95);
+    transform-origin: left bottom;
+    transition: opacity .2s ease, transform .2s ease;
+    pointer-events: none;
+  }
+  .dog-bubble::after {
+    content: "";
+    position: absolute;
+    left: -7px;
+    bottom: 9px;
+    width: 10px;
+    height: 10px;
+    background: var(--panel);
+    border-left: 2px solid var(--ink);
+    border-bottom: 2px solid var(--ink);
+    transform: rotate(45deg);
+  }
+  body.is-peek:not(.is-shield) .dog-bubble {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  /* O 型嘴：默认隐藏，吃惊时和微笑互换 */
+  .mouth-o,
+  .char-mouth-o {
+    opacity: 0;
+    transition: opacity .18s ease;
+  }
+  #dogMouth,
+  .char-mouth {
+    transition: opacity .18s ease;
+  }
+  body.is-shock:not(.is-shield):not(.is-success) .mouth-o,
+  body.is-shock:not(.is-shield):not(.is-success) .char-mouth-o {
+    opacity: 1;
+  }
+  body.is-shock:not(.is-shield):not(.is-success) #dogMouth,
+  body.is-shock:not(.is-shield):not(.is-success) .char-mouth {
+    opacity: 0;
+  }
+
+  /* ===== 第 5 步：密码捂眼 / 成功态 / 错误抖动 ===== */
+
+  /* 密码框右侧的眼睛按钮 */
+  .pw-wrap { position: relative; }
+  .field-pw input { padding-right: 58px; }
+  .pw-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 4px 8px;
+    font-size: 12px;
+    font-family: inherit;
+    color: var(--mint);
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .pw-toggle:hover { border-color: var(--mint); }
+
+  /* 捂眼爪：从眼睛下方抬起 */
+  .shield-paw {
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  body.is-shield .shield-paw {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* 眯眼笑 */
+  .eye { transition: opacity .2s ease; }
+  .eye-smile { opacity: 0; transition: opacity .2s ease; }
+  body.is-success .eye { opacity: 0; }
+  body.is-success .eye-smile { opacity: 1; }
+
+  /* 气泡文案：成功 > 捂眼 > 偷看 */
+  .dog-bubble span { display: none; }
+  body.is-peek:not(.is-shield):not(.is-success) .bubble-peek { display: inline; }
+  body.is-shield:not(.is-success) .bubble-shield { display: inline; }
+  body.is-success .bubble-welcome { display: inline; }
+
+  /* 捂眼和成功态也要把气泡显示出来 */
+  body.is-shield .dog-bubble,
+  body.is-success .dog-bubble {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  /* 错误抖动 */
+  @keyframes cardShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(3px); }
+  }
+  body.is-error .card { animation: cardShake .4s ease; }
+
+  /* 提交按钮禁用态 */
+  .btn-primary:disabled {
+    opacity: .72;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+
+  /* 错误 toast */
+  .toast.error { background: var(--danger); color: #fff; }
+
+  /* ===== 第 7 步：系统要求减少动态时，状态照常切换但不播动画 =====
+     视线跟随在 JS 里已经整体关闭，这里兜底过渡和抖动 */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .001ms !important;
+    }
+  }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 40px;
+    transform: translateX(-50%);
+    display: none;
+    max-width: calc(100vw - 40px);
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--bg);
+    background: var(--mustard);
+    border-radius: 10px;
+    z-index: 100;
+  }
+  .toast.show { display: block; }
+
+  /* ===== 宽屏：角色外侧偏移按视口自动收缩，永远不顶出可视区 ===== */
+  @media (min-width: 1133px) {
+    .char-a { left: max(-96px, calc(20px - (100vw - 940px) / 2)); }
+    .char-b { right: max(-96px, calc(20px - (100vw - 940px) / 2)); }
+  }
+  /* 窄桌面空间不足：先藏起两侧小人，避免只剩一条被卡片切开的残边 */
+  @media (max-width: 1132px) and (min-width: 881px) {
+    .char { display: none; }
+  }
+
+  /* ===== ≤880px：卡片变单栏，角色挪到卡片上沿 ===== */
+  @media (max-width: 880px) {
+    body { padding: 150px 16px 40px; }
+
+    .card { flex-direction: column; }
+
+    .hero {
+      min-height: 260px;
+      padding: 56px 24px 32px;
+      border-right: none;
+      border-bottom: 1px solid var(--line);
+      border-radius: var(--radius) var(--radius) 0 0;
+    }
+    .auth {
+      flex: 0 0 auto;
+      width: 100%;
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+
+    .dog {
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(100% - 18px);
+      width: 150px;
+    }
+
+    /* 小屏时两个小人挪到卡片上沿、分列小狗左右，避免横向溢出和遮挡文字 */
+    .char { z-index: 3; top: auto; bottom: calc(100% - 12px); }
+    .char-a { left: 10px; width: 78px; }
+    .char-b { right: 10px; width: 76px; }
+
+    /* 小屏左右没空间：气泡改到狗的正下方，落在插画区顶部留白里 */
+    .dog-bubble {
+      left: 50%;
+      top: calc(100% + 2px);
+      transform: translateX(-50%) translateY(4px) scale(.95);
+      transform-origin: center top;
+    }
+    body.is-peek:not(.is-shield) .dog-bubble,
+    body.is-shield .dog-bubble,
+    body.is-success .dog-bubble {
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+    .dog-bubble::after { display: none; }
+  }
+
+  /* ===== ≤640px：角色整体等比缩小到桌面尺寸的 0.7 ===== */
+  @media (max-width: 640px) {
+    .dog { width: 140px; }
+    .char-a { width: 90px; }
+    .char-b { width: 87px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <!-- 角色：纯装饰，aria-hidden -->
+  <div class="dog" aria-hidden="true">
+    <div class="dog-inner">
+    <svg viewBox="0 0 220 196" xmlns="http://www.w3.org/2000/svg">
+      <!-- 尾巴 -->
+      <g id="dogTail">
+        <rect x="16" y="118" width="46" height="18" rx="9"
+              transform="rotate(-18 39 127)"
+              fill="#F7E3C3" stroke="#2B2118" stroke-width="4"/>
+      </g>
+
+      <!-- 身体 -->
+      <rect id="dogBody" x="34" y="104" width="152" height="80" rx="40"
+            fill="#F7E3C3" stroke="#2B2118" stroke-width="4"/>
+
+      <!-- 头部整体：耳朵 / 头 / 眼睛 / 口鼻 / 胡须 / 腮红，作为一个整体转动 -->
+      <g id="dogHeadGroup">
+      <!-- 立耳 -->
+      <polygon id="dogEarL" points="62,54 48,6 98,34"
+               fill="#F7E3C3" stroke="#2B2118" stroke-width="4" stroke-linejoin="round"/>
+      <polygon id="dogEarR" points="158,54 172,6 122,34"
+               fill="#F7E3C3" stroke="#2B2118" stroke-width="4" stroke-linejoin="round"/>
+      <polygon points="64,48 55,18 86,34" fill="#F09A80"/>
+      <polygon points="156,48 165,18 134,34" fill="#F09A80"/>
+
+      <!-- 头 -->
+      <circle id="dogHead" cx="110" cy="78" r="52"
+              fill="#F7E3C3" stroke="#2B2118" stroke-width="4"/>
+
+      <!-- 眼睛：瞳孔独立分组，后续由 JS 平移 -->
+      <g class="eye">
+        <circle cx="90" cy="70" r="13" fill="#FFFDF7" stroke="#2B2118" stroke-width="4"/>
+        <g class="pupil"><circle cx="94" cy="72" r="5.5" fill="#2B2118"/></g>
+      </g>
+      <g class="eye">
+        <circle cx="130" cy="70" r="13" fill="#FFFDF7" stroke="#2B2118" stroke-width="4"/>
+        <g class="pupil"><circle cx="134" cy="72" r="5.5" fill="#2B2118"/></g>
+      </g>
+
+      <!-- 登录成功时的眯眼笑，默认隐藏 -->
+      <g class="eye-smile">
+        <path d="M79 68 q11 -12 22 0" fill="none" stroke="#2B2118" stroke-width="4" stroke-linecap="round"/>
+        <path d="M119 68 q11 -12 22 0" fill="none" stroke="#2B2118" stroke-width="4" stroke-linecap="round"/>
+      </g>
+
+      <!-- 口鼻 -->
+      <ellipse id="dogMuzzle" cx="110" cy="100" rx="30" ry="22"
+               fill="#FFF3DF" stroke="#2B2118" stroke-width="4"/>
+      <ellipse cx="110" cy="90" rx="9" ry="7" fill="#2B2118"/>
+      <path id="dogMouth" d="M110 96 v6 M110 102 q-10 9 -19 3 M110 102 q10 9 19 3"
+            fill="none" stroke="#2B2118" stroke-width="4" stroke-linecap="round"/>
+      <!-- 吃惊时的 O 型嘴，默认隐藏 -->
+      <ellipse id="dogMouthO" class="mouth-o" cx="110" cy="107" rx="8" ry="10" fill="#2B2118"/>
+
+      <!-- 胡须 -->
+      <g stroke="#2B2118" stroke-width="3" stroke-linecap="round">
+        <path id="dogWhiskerL" d="M80 96 L48 88 M80 105 L46 108"/>
+        <path id="dogWhiskerR" d="M140 96 L172 88 M140 105 L174 108"/>
+      </g>
+
+      <!-- 腮红 -->
+      <ellipse cx="70" cy="98" rx="11" ry="6" fill="#F09A80" opacity="0.8"/>
+      <ellipse cx="150" cy="98" rx="11" ry="6" fill="#F09A80" opacity="0.8"/>
+
+      <!-- 聚焦密码时上抬捂眼的两只爪子，默认隐藏 -->
+      <g class="shield-paw">
+        <ellipse cx="90" cy="68" rx="19" ry="16" fill="#F7E3C3" stroke="#2B2118" stroke-width="4"/>
+        <ellipse cx="130" cy="68" rx="19" ry="16" fill="#F7E3C3" stroke="#2B2118" stroke-width="4"/>
+      </g>
+      </g>
+      <!-- /dogHeadGroup -->
+
+      <!-- 项圈 -->
+      <rect x="62" y="124" width="96" height="16" rx="8"
+            fill="#E2603F" stroke="#2B2118" stroke-width="4"/>
+      <circle cx="110" cy="136" r="7" fill="#E8B44A" stroke="#2B2118" stroke-width="3"/>
+
+      <!-- 前爪：最后画，压住卡片上沿 -->
+      <ellipse id="dogPawL" cx="72" cy="178" rx="24" ry="16"
+               fill="#F7E3C3" stroke="#2B2118" stroke-width="4"/>
+      <ellipse id="dogPawR" cx="148" cy="178" rx="24" ry="16"
+               fill="#F7E3C3" stroke="#2B2118" stroke-width="4"/>
+    </svg>
+    </div>
+    <div class="dog-bubble">
+      <span class="bubble-peek">这个我熟</span>
+      <span class="bubble-shield">我不看</span>
+      <span class="bubble-welcome">欢迎回来</span>
+    </div>
+  </div>
+
+  <!-- 小人 A：芥末黄三角身体 -->
+  <div class="char char-a" aria-hidden="true">
+    <svg viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="12,166 98,166 55,70"
+               fill="#E8B44A" stroke="#2B2118" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="55" cy="46" r="34"
+              fill="#F7E3C3" stroke="#2B2118" stroke-width="4"/>
+      <g class="char-eye">
+        <circle cx="43" cy="42" r="9" fill="#FFFDF7" stroke="#2B2118" stroke-width="3.5"/>
+        <g class="char-pupil"><circle cx="45" cy="43" r="4" fill="#2B2118"/></g>
+      </g>
+      <g class="char-eye">
+        <circle cx="67" cy="42" r="9" fill="#FFFDF7" stroke="#2B2118" stroke-width="3.5"/>
+        <g class="char-pupil"><circle cx="69" cy="43" r="4" fill="#2B2118"/></g>
+      </g>
+      <path class="char-mouth" d="M48 58 q7 7 14 0"
+            fill="none" stroke="#2B2118" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- 吃惊时的圆嘴，默认隐藏 -->
+      <circle class="char-mouth-o" cx="55" cy="62" r="6.5" fill="#2B2118"/>
+      <ellipse cx="31" cy="52" rx="6" ry="4" fill="#F09A80" opacity="0.7"/>
+      <ellipse cx="79" cy="52" rx="6" ry="4" fill="#F09A80" opacity="0.7"/>
+    </svg>
+  </div>
+
+  <!-- 小人 B：雾蓝圆角矩形身体 -->
+  <div class="char char-b" aria-hidden="true">
+    <svg viewBox="0 0 110 170" xmlns="http://www.w3.org/2000/svg">
+      <rect x="24" y="70" width="62" height="96" rx="26"
+            fill="#A9C7DE" stroke="#2B2118" stroke-width="4"/>
+      <circle cx="55" cy="46" r="34"
+              fill="#F7E3C3" stroke="#2B2118" stroke-width="4"/>
+      <g class="char-eye">
+        <circle cx="43" cy="42" r="9" fill="#FFFDF7" stroke="#2B2118" stroke-width="3.5"/>
+        <g class="char-pupil"><circle cx="45" cy="43" r="4" fill="#2B2118"/></g>
+      </g>
+      <g class="char-eye">
+        <circle cx="67" cy="42" r="9" fill="#FFFDF7" stroke="#2B2118" stroke-width="3.5"/>
+        <g class="char-pupil"><circle cx="69" cy="43" r="4" fill="#2B2118"/></g>
+      </g>
+      <path class="char-mouth" d="M48 58 q7 7 14 0"
+            fill="none" stroke="#2B2118" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- 吃惊时的圆嘴，默认隐藏 -->
+      <circle class="char-mouth-o" cx="55" cy="62" r="6.5" fill="#2B2118"/>
+      <ellipse cx="31" cy="52" rx="6" ry="4" fill="#F09A80" opacity="0.7"/>
+      <ellipse cx="79" cy="52" rx="6" ry="4" fill="#F09A80" opacity="0.7"/>
+    </svg>
+  </div>
+
+  <!-- 大卡 -->
+  <div class="card">
+    <!-- 左半：品牌插画区 -->
+    <section class="hero" aria-labelledby="brandTitle">
+      <div class="brand">
+        <div class="brand-logo">旅</div>
+        <h2 id="brandTitle">旅迹</h2>
+        <span class="en">Travel Trace</span>
+        <p class="line">把每一次出发，<br>都写成可以回看的故事。</p>
+      </div>
+    </section>
+
+    <!-- 右半：登录表单 -->
+    <section class="auth" aria-labelledby="authTitle">
+      <h1 id="authTitle">欢迎回来</h1>
+      <p class="sub">登录继续你的旅程</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="username">用户名</label>
+          <input id="username" name="username" type="text"
+                 placeholder="请输入用户名" autocomplete="username">
+        </div>
+
+        <div class="field field-pw">
+          <label for="password">密码</label>
+          <div class="pw-wrap">
+            <input id="password" name="password" type="password"
+                   placeholder="请输入密码" autocomplete="current-password">
+            <button id="pwToggle" class="pw-toggle" type="button"
+                    aria-label="显示密码" aria-pressed="false">显示</button>
+          </div>
+        </div>
+
+        <div class="remember">
+          <input id="remember" name="remember" type="checkbox">
+          <label for="remember">记住我</label>
+        </div>
+
+        <button id="submitBtn" class="btn-primary" type="submit">登录</button>
+
+        <div class="links">
+          <a href="#" id="forgotLink">忘记密码？</a>
+          <a href="#" id="registerLink">注册账号</a>
+        </div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+  (function () {
+    const body = document.body;
+    const form = document.getElementById("loginForm");
+    const toast = document.getElementById("toast");
+    const submitBtn = document.getElementById("submitBtn");
+    const usernameInput = document.getElementById("username");
+    const passwordInput = document.getElementById("password");
+    const pwToggle = document.getElementById("pwToggle");
+
+    let toastTimer = null;
+    let shakeTimer = null;
+    let shockTimer = null;
+    let busy = false;
+    let done = false;
+
+    /* ===== 接口契约：只有这两行需要跟着环境改 =====
+       POST /api/login  {username, password}
+       200 {success:true, code:0, message, token}
+       401 {success:false, code:401, message}
+    */
+    const API_ORIGIN = "http://127.0.0.1:8080";
+    const LOGIN_API = API_ORIGIN + "/api/login";
+
+    // 演示账号：仅在双击打开（file://）时本地兜底使用
+    const DEMO_USER = "admin";
+    const DEMO_PASS = "admin123";
+
+    function demoLogin(username, password) {
+      const ok = username === DEMO_USER && password === DEMO_PASS;
+      return { ok: ok, message: ok ? "" : "用户名或密码不正确" };
+    }
+
+    // 统一出口：file:// 跳过请求；网络失败 = 服务未启动；其余按 code 分支
+    async function requestLogin(username, password) {
+      if (location.protocol === "file:") {
+        return demoLogin(username, password);
+      }
+
+      let res;
+      try {
+        res = await fetch(LOGIN_API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: username, password: password })
+        });
+      } catch (err) {
+        // 请求根本没发出去：服务没起、端口不通
+        return { ok: false, message: "登录服务未启动，请先运行本地服务" };
+      }
+
+      let data = null;
+      try {
+        data = await res.json();
+      } catch (err) {
+        data = null;
+      }
+
+      if (data && data.success === true && data.code === 0) {
+        return { ok: true, token: data.token || "" };
+      }
+      if (data && data.code === 401) {
+        return { ok: false, message: data.message || "用户名或密码不正确" };
+      }
+      return { ok: false, message: (data && data.message) || "登录失败，请稍后再试" };
+    }
+
+    function showToast(msg, isError) {
+      toast.textContent = msg;
+      toast.classList.toggle("error", !!isError);
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toast.classList.remove("show");
+      }, 2400);
+    }
+
+    // 卡片抖动：先移除再加回，连续出错也能重播
+    function shake() {
+      body.classList.remove("is-error");
+      void body.offsetWidth;
+      body.classList.add("is-error");
+      clearTimeout(shakeTimer);
+      shakeTimer = setTimeout(function () {
+        body.classList.remove("is-error");
+      }, 500);
+    }
+
+    // 密码错误时临时吃惊（O 型嘴）
+    function shockedOnce() {
+      clearTimeout(shockTimer);
+      body.classList.add("is-shock");
+      shockTimer = setTimeout(function () {
+        body.classList.remove("is-shock");
+      }, 1400);
+    }
+
+    // ---- 聚焦密码：捂眼 ----
+    passwordInput.addEventListener("focus", function () {
+      body.classList.add("is-shield");
+    });
+    passwordInput.addEventListener("blur", function () {
+      body.classList.remove("is-shield");
+    });
+
+    // ---- 明文切换：点按钮不把焦点从输入框抢走 ----
+    pwToggle.addEventListener("mousedown", function (e) {
+      e.preventDefault();
+    });
+    pwToggle.addEventListener("click", function () {
+      const show = passwordInput.type === "password";
+      passwordInput.type = show ? "text" : "password";
+      pwToggle.textContent = show ? "隐藏" : "显示";
+      pwToggle.setAttribute("aria-pressed", show ? "true" : "false");
+      pwToggle.setAttribute("aria-label", show ? "隐藏密码" : "显示密码");
+      passwordInput.focus();
+    });
+
+    // ---- 提交：走接口契约 ----
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (busy || done) return; // 连点保护：加载中或已成功一律忽略
+
+      const username = usernameInput.value.trim();
+      const password = passwordInput.value;
+
+      if (!username || !password) {
+        showToast("请先填写用户名和密码", true);
+        shake();
+        return;
+      }
+
+      busy = true;
+      submitBtn.disabled = true;
+      submitBtn.setAttribute("aria-busy", "true");
+      submitBtn.textContent = "登录中…";
+
+      const result = await requestLogin(username, password);
+
+      if (result.ok) {
+        done = true;
+        busy = false;
+        body.classList.remove("is-shield", "is-peek", "is-shock");
+        body.classList.add("is-success");
+        submitBtn.textContent = "已入座";
+        submitBtn.setAttribute("aria-busy", "false");
+        showToast("登录成功，欢迎回来", false);
+      } else {
+        busy = false;
+        submitBtn.disabled = false;
+        submitBtn.setAttribute("aria-busy", "false");
+        submitBtn.textContent = "登录";
+        showToast(result.message, true);
+        shake();
+        shockedOnce();
+      }
+    });
+
+    // 两个占位链接：阻止跳转，避免页面跳到顶部
+    document.getElementById("forgotLink").addEventListener("click", function (e) {
+      e.preventDefault();
+      showToast("演示版：忘记密码暂未开放");
+    });
+    document.getElementById("registerLink").addEventListener("click", function (e) {
+      e.preventDefault();
+      showToast("演示版：注册暂未开放");
+    });
+  })();
+
+  /* ============================================================
+     第 3 步：视线跟随
+     - pointermove 只记录坐标，改 DOM 统一放进 requestAnimationFrame
+     - 瞳孔位移被眼眶半径钳制，绝不越出眼白
+     - 系统开启「减少动态效果」时完全不启动
+     ============================================================ */
+  (function () {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const DOG_MAX_PX = 10;    // 小狗瞳孔屏幕最大位移
+    const CHAR_MAX_PX = 4;    // 小人瞳孔屏幕最大位移
+    const HEAD_MAX_DEG = 7;   // 狗头最大转角
+    const HEAD_PIVOT = "110 130"; // 脖子处作为旋转轴，转动时不露缝
+
+    const dogSvg = document.querySelector(".dog svg");
+    const headGroup = document.getElementById("dogHeadGroup");
+    const userField = document.getElementById("username"); // 吃惊时视线锁定的目标
+
+    // 收集每个 SVG 里的眼睛：瞳孔分组 + 对应眼眶圆心/可用半径
+    const eyeSets = [];
+    document.querySelectorAll(".dog svg, .char svg").forEach(function (svg) {
+      const eyes = [];
+      svg.querySelectorAll(".pupil, .char-pupil").forEach(function (pupil) {
+        const socket = pupil.previousElementSibling; // 眼白圆
+        if (!socket) return;
+        const socketR = parseFloat(socket.getAttribute("r")) || 0;
+        const pupilR = parseFloat(pupil.firstElementChild.getAttribute("r")) || 0;
+        eyes.push({
+          pupil: pupil,
+          cx: parseFloat(socket.getAttribute("cx")) || 0,
+          cy: parseFloat(socket.getAttribute("cy")) || 0,
+          limit: Math.max(0, socketR - pupilR - 0.5) // 瞳孔可移动的最大半径
+        });
+      });
+      eyeSets.push({
+        svg: svg,
+        vbWidth: svg.viewBox.baseVal.width || 1,
+        maxPx: svg.closest(".dog") ? DOG_MAX_PX : CHAR_MAX_PX,
+        eyes: eyes
+      });
+    });
+
+    let px = 0, py = 0, rafId = 0;
+    let pointerInside = false;
+
+    function clamp(v, min, max) { return v < min ? min : (v > max ? max : v); }
+
+    function schedule() {
+      if (!rafId) rafId = requestAnimationFrame(draw); // 每帧最多算一次
+    }
+
+    // 吃惊时视线锁在用户名框，否则跟随鼠标
+    function aimPoint() {
+      if (document.body.classList.contains("is-shock") && userField) {
+        const r = userField.getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      return { x: px, y: py };
+    }
+
+    function zeroAll() {
+      eyeSets.forEach(function (set) {
+        set.eyes.forEach(function (eye) {
+          eye.pupil.setAttribute("transform", "translate(0 0)");
+        });
+      });
+      if (headGroup) headGroup.setAttribute("transform", "rotate(0 " + HEAD_PIVOT + ")");
+    }
+
+    function draw() {
+      rafId = 0;
+
+      const shocked = document.body.classList.contains("is-shock");
+      // 鼠标不在窗口、也没锁定目标时，全部回到中位
+      if (!pointerInside && !shocked) { zeroAll(); return; }
+      const aim = aimPoint();
+
+      eyeSets.forEach(function (set) {
+        const rect = set.svg.getBoundingClientRect();
+        if (!rect.width) return; // 窄屏被 display:none 时跳过
+        const scale = rect.width / set.vbWidth;
+        const ctm = set.svg.getScreenCTM();
+        if (!ctm) return;
+        const inv = ctm.inverse();
+        if (!inv) return;
+
+        // 把目标点的屏幕坐标换算成这个 SVG 的用户坐标
+        const local = set.svg.createSVGPoint();
+        local.x = aim.x;
+        local.y = aim.y;
+        const target = local.matrixTransform(inv);
+
+        set.eyes.forEach(function (eye) {
+          const dx = target.x - eye.cx;
+          const dy = target.y - eye.cy;
+          const dist = Math.hypot(dx, dy) || 1;
+          const maxUnit = Math.min(set.maxPx / scale, eye.limit);
+          const amount = Math.min(1, dist / 60) * maxUnit; // 越远越偏，到阈值后饱和
+          const k = amount / dist;
+          eye.pupil.setAttribute(
+            "transform",
+            "translate(" + (dx * k).toFixed(2) + " " + (dy * k).toFixed(2) + ")"
+          );
+        });
+      });
+
+      if (dogSvg && headGroup) {
+        const box = dogSvg.getBoundingClientRect();
+        const centerX = box.left + box.width / 2;
+        const angle = clamp(
+          ((aim.x - centerX) / (window.innerWidth / 2)) * HEAD_MAX_DEG,
+          -HEAD_MAX_DEG,
+          HEAD_MAX_DEG
+        );
+        headGroup.setAttribute("transform", "rotate(" + angle.toFixed(2) + " " + HEAD_PIVOT + ")");
+      }
+    }
+
+    function onMove(e) {
+      if (e.pointerType === "touch") return; // 触屏没有悬停语义
+      px = e.clientX;
+      py = e.clientY;
+      pointerInside = true;
+      schedule();
+    }
+
+    // 鼠标移出窗口 / 窗口失焦：只要没锁定输入框就回中位
+    function onLeave() {
+      pointerInside = false;
+      schedule();
+    }
+
+    document.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("mouseleave", onLeave);
+    window.addEventListener("blur", onLeave);
+    // 状态类变化时（偷看开始/结束）立刻重算一帧
+    window.addEventListener("gaze", schedule);
+  })();
+
+  /* ============================================================
+     第 4 步：偷看用户名 → 吃惊
+     - body 上挂 is-peek（前倾 + 气泡）和 is-shock（O 型嘴 + 锁定视线）
+     - 鼠标悬停与键盘聚焦走同一套状态，移开自动恢复
+     - is-shield 预留给密码态，CSS 里已用 :not(.is-shield) 让位
+     ============================================================ */
+  (function () {
+    const field = document.getElementById("username");
+    if (!field) return;
+    const body = document.body;
+    let hovered = false;
+    let focused = false;
+
+    function sync() {
+      const on = hovered || focused;
+      body.classList.toggle("is-peek", on);
+      body.classList.toggle("is-shock", on);
+      window.dispatchEvent(new CustomEvent("gaze"));
+    }
+
+    field.addEventListener("pointerenter", function () { hovered = true; sync(); });
+    field.addEventListener("pointerleave", function () { hovered = false; sync(); });
+    field.addEventListener("focus", function () { focused = true; sync(); });
+    field.addEventListener("blur", function () { focused = false; sync(); });
+  })();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>行程分享 · 旅迹 AI 旅行规划师</title>
+<script src="/static/js/theme.js"></script>
+<link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/pixel.css">
+<style>
+  body { height: auto; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div class="share-wrap">
+  <div class="share-header">
+    <div class="brand-logo">旅迹</div>
+    <h1 id="shareTitle">行程分享</h1>
+    <button id="themeBtn" class="icon-btn" style="margin-left:auto" title="切换明暗主题">◐</button>
+  </div>
+  <div id="shareMeta" class="share-meta">正在加载…</div>
+  <div id="shareBody"></div>
+  <div class="share-tip">
+    <a id="homeLink" href="/">旅迹 · AI 旅行规划师</a>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script>window.SHARE_TOKEN = {{ token | tojson }};</script>
+<script src="/static/js/api.js"></script>
+<script src="/static/js/pixel.js"></script>
+<script src="/static/js/share.js"></script>
+</body>
+</html>

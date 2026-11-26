@@ -1,0 +1,41 @@
+# ========= Python =========
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ========= Node =========
+node_modules/
+npm-debug.log*
+
+# ========= IDE =========
+.idea/
+.vscode/
+*.iml
+
+# ========= Playwright =========
+.pw-browsers/
+
+# ========= 运行时 & 日志 =========
+debug.log
+logs/
+*.log
+
+# ========= 密钥与本地配置（严禁提交） =========
+.env
+.env.*
+!.env.example
+
+# ========= 本地数据（如需版本管理请手动移除） =========
+data/travel.db
+data/.secret_key
+data/embed_cache.json
+
+# ========= 第三方二进制（体积大，按需自行下载） =========
+tools/cloudflared.exe
+
+# ========= 系统 =========
+.DS_Store
+Thumbs.db

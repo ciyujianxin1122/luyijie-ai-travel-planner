@@ -1,0 +1,46 @@
+.boot {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 48rpx;
+  box-sizing: border-box;
+}
+
+.boot-logo {
+  width: 112rpx;
+  height: 112rpx;
+  margin-bottom: 28rpx;
+  border-radius: 28rpx;
+  background: linear-gradient(135deg, #F2B84B, #E2603F);
+  color: #101322;
+  font-size: 40rpx;
+  font-weight: 700;
+  line-height: 112rpx;
+  text-align: center;
+}
+
+.boot-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  letter-spacing: 2rpx;
+}
+
+.boot-sub {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: #8B94A8;
+  text-align: center;
+}
+
+.boot-btn {
+  margin-top: 40rpx;
+  padding: 0 56rpx;
+  height: 76rpx;
+  line-height: 76rpx;
+  font-size: 28rpx;
+  color: #101322;
+  background: #F2B84B;
+  border-radius: 38rpx;
+}

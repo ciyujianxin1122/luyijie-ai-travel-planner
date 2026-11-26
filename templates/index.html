@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旅迹 · AI 旅行规划师</title>
+<script src="/static/js/theme.js"></script>
+<link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/pixel.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 侧边栏 -->
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">旅迹</div>
+      <div class="brand-name">AI 旅行规划师</div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-view="plan"><span data-px="compass"></span>智能规划</button>
+      <button class="nav-btn" data-view="chat"><span data-px="book"></span>知识问答</button>
+      <button class="nav-btn" data-view="trips"><span data-px="map"></span>我的行程 <span id="planCount" class="badge"></span></button>
+      <button class="nav-btn" data-view="compare"><span data-px="compare"></span>模型对比</button>
+      <button class="nav-btn" data-view="usage"><span data-px="chart"></span>用量统计</button>
+      <button class="nav-btn{% if user.role != 'admin' %} hidden{% endif %}" id="adminNav" data-view="admin"><span data-px="user"></span>用户管理</button>
+    </nav>
+
+    <div class="side-section">
+      <div class="side-title">
+        <span id="sessionLabel">规划会话</span>
+        <button id="newSessionBtn" class="mini-btn"><span data-px="plus"></span>新建</button>
+      </div>
+      <input id="sessionSearch" class="side-search" type="search" autocomplete="off" placeholder="搜索会话">
+      <div id="sessionList" class="session-list"></div>
+    </div>
+
+    <div class="side-footer">
+      <div id="kbBadge" class="kb-badge loading">知识库检测中</div>
+      <div class="side-actions">
+        <button id="docsBtn" class="mini-btn"><span data-px="doc"></span>文档</button>
+        <button id="logsBtn" class="mini-btn"><span data-px="eye"></span>观测</button>
+      </div>
+    </div>
+    <div id="sidebarResizer" class="sidebar-resizer" title="拖动调整宽度"></div>
+  </aside>
+  <div id="sidebarMask" class="sidebar-mask"></div>
+
+  <!-- 主区域 -->
+  <main id="main">
+    <header id="topbar">
+      <button id="sidebarToggle" class="icon-btn" title="收起 / 展开侧边栏">≡</button>
+      <span id="viewTitle">智能规划</span>
+      <div class="topbar-actions">
+        <select id="modelSelect" class="model-select" title="规划使用的模型">
+          {% for m in models %}
+          <option value="{{ m.id }}"{% if m.id == default_model %} selected{% endif %}>{{ m.label }}</option>
+          {% endfor %}
+        </select>
+        <button id="themeBtn" class="icon-btn" title="切换明暗主题">◐</button>
+        <div class="user-chip" id="userChip">
+          <span class="avatar" id="userAvatar">{{ (user.display_name or user.username)[0] }}</span>
+          <span class="uname" id="userName">{{ user.display_name or user.username }}</span>
+          <span class="role-tag">{{ '管理员' if user.role == 'admin' else '普通用户' }}</span>
+          <div class="user-menu" id="userMenu">
+            <div class="um-head">{{ user.username }}</div>
+            <button data-go="usage">用量统计</button>
+            {% if user.role == 'admin' %}<button data-go="admin">用户管理</button>{% endif %}
+            <button id="logoutBtn">退出登录</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 视图1：智能规划 -->
+    <section id="view-plan" class="view active">
+      <div id="planFlow" class="plan-flow">
+        <div id="planEmpty" class="empty-state">
+          <div class="px-scene" aria-hidden="true">
+            <span class="px-ico s-sun" data-px="sun"></span>
+            <span class="px-ico s-plane" data-px="plane"></span>
+            <span class="px-ico s-mtn" data-px="mountain"></span>
+            <span class="px-ico s-palm" data-px="palm"></span>
+          </div>
+          <div class="empty-title">描述你的旅行需求</div>
+          <div class="example-chips">
+            <button class="chip" data-q="下个月想和女朋友去成都玩3天，人均预算2500，喜欢吃和看熊猫">成都3天 · 美食熊猫</button>
+            <button class="chip" data-q="周末一个人去厦门2天，预算1500，想看海和文艺小店，节奏休闲">厦门2天 · 海滨休闲</button>
+            <button class="chip" data-q="国庆带爸妈去西安4天，预算每人3000，主要看历史古迹，节奏别太赶">西安4天 · 历史亲子</button>
+          </div>
+        </div>
+      </div>
+      <form id="planForm" class="composer">
+        <input id="planInput" type="text" autocomplete="off" placeholder="目的地、天数、预算、偏好">
+        <button id="planSend" type="submit" class="send-btn">规划</button>
+      </form>
+    </section>
+
+    <!-- 视图2：知识问答 -->
+    <section id="view-chat" class="view">
+      <div id="chatFlow" class="chat-flow"></div>
+      <form id="chatForm" class="composer">
+        <input id="chatInput" type="text" autocomplete="off" placeholder="输入你的问题">
+        <button id="chatSend" type="submit" class="send-btn">提问</button>
+      </form>
+    </section>
+
+    <!-- 视图3：我的行程 -->
+    <section id="view-trips" class="view">
+      <div class="trips-filter-bar" id="tripsFilterBar">
+        <input id="tripSearch" class="trip-search" type="search" placeholder="搜索行程标题或目的地…">
+        <select id="tripDayFilter" class="trip-filter-select">
+          <option value="">全部天数</option>
+          <option value="1-3">1-3 天</option>
+          <option value="4-7">4-7 天</option>
+          <option value="8+">8 天以上</option>
+        </select>
+        <select id="tripDestFilter" class="trip-filter-select">
+          <option value="">全部目的地</option>
+        </select>
+      </div>
+      <div id="tripsList" class="trips-list"></div>
+      <div id="tripDetail" class="trip-detail hidden">
+        <button id="tripBack" class="mini-btn">← 返回列表</button>
+        <div id="tripDetailBody"></div>
+        <div class="plan-actions" id="planActions">
+          <button id="reviewBtn" class="mini-btn primary"><span data-px="sparkle"></span>AI 评审</button>
+          <button id="exportMdBtn" class="mini-btn"><span data-px="doc"></span>导出 Markdown</button>
+          <button id="exportIcsBtn" class="mini-btn"><span data-px="calendar"></span>导出日历</button>
+          <button id="shareBtn" class="mini-btn"><span data-px="share"></span>生成分享链接</button>
+          <span id="shareInfo" class="price-note"></span>
+        </div>
+        <form id="adjustForm" class="composer">
+          <input id="adjustInput" type="text" autocomplete="off" placeholder="输入调整要求">
+          <button id="adjustSend" type="submit" class="send-btn">调整</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 视图4：模型对比 -->
+    <section id="view-compare" class="view">
+      <div class="compare-box">
+        <div class="compare-inputs">
+          <select id="modelA"></select>
+          <span class="vs">VS</span>
+          <select id="modelB"></select>
+        </div>
+        <form id="compareForm" class="composer">
+          <input id="compareInput" type="text" autocomplete="off" placeholder="输入旅行需求">
+          <button type="submit" class="send-btn">对比</button>
+        </form>
+        <div id="compareResult" class="compare-result"></div>
+      </div>
+    </section>
+
+    <!-- 视图5：用量统计 -->
+    <section id="view-usage" class="view">
+      <div id="usageView" class="usage-view"></div>
+    </section>
+
+    <!-- 视图6：用户管理（仅管理员） -->
+    <section id="view-admin" class="view">
+      <div id="adminView" class="admin-view"></div>
+    </section>
+  </main>
+
+  <!-- 观测抽屉 -->
+  <div id="logsDrawer" class="drawer">
+    <div class="drawer-head">
+      <span>运行观测</span>
+      <button id="logsClose" class="mini-btn">关闭</button>
+    </div>
+    <div id="logsBody" class="drawer-body"></div>
+  </div>
+
+  <!-- 文档管理弹层 -->
+  <div id="docsModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="drawer-head">
+        <span>知识库</span>
+        <button id="docsClose" class="mini-btn">关闭</button>
+      </div>
+      <div id="docsBody" class="drawer-body"></div>
+      <form id="uploadForm" class="upload-row">
+        <input id="uploadFile" type="file" accept=".txt,.md">
+        <button type="submit" class="mini-btn primary">上传</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<script>window.CURRENT_USER = {{ user | tojson }};</script>
+<script src="/static/js/api.js"></script>
+<script src="/static/js/pixel.js"></script>
+<script src="/static/js/chat.js"></script>
+<script src="/static/js/plan.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

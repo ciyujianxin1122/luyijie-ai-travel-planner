@@ -1,0 +1,285 @@
+/* ============================================================
+   auth-dog.css — 登录页角色微交互（追加层）
+   只新增规则，不覆盖 style.css / pixel.css 的既有样式
+   颜色优先复用 style.css 的 token，硬阴影沿用 pixel.css 的 --px-ink
+   ============================================================ */
+
+/* ---------------- 位置与容器 ---------------- */
+.ad-dog,
+.ad-pet {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+}
+.ad-dog svg,
+.ad-pet svg { display: block; width: 100%; height: auto; }
+
+/* 狗：压在 .auth-wrap 上沿（该容器 pixel.css 已设 overflow: visible） */
+.ad-dog {
+  left: 50%;
+  bottom: calc(100% - 16px);
+  width: 150px;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
+/* 两个小人：挂在卡片外侧、层级低于卡片，才会被卡片挡住半边 */
+.ad-pet { display: none; }
+@media (min-width: 1100px) {
+  .ad-pet { display: block; }
+  .ad-pet-a { left: calc(50% - 480px); top: calc(50% + 26px); width: 96px; }
+  .ad-pet-b { right: calc(50% - 480px); top: calc(50% - 44px); width: 94px; }
+}
+
+/* ---------------- 偷看用户名：前倾 ---------------- */
+.ad-dog-inner {
+  transition: transform .22s ease;
+  transform-origin: 50% 100%;
+}
+body.ad-peek:not(.ad-shield) .ad-dog-inner {
+  transform: translate(8px, 4px) rotate(5deg);
+}
+
+/* ---------------- 气泡（狗 + 左边小人） ---------------- */
+.ad-bubble,
+.ad-pet-bubble {
+  position: absolute;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--px-ink, var(--border));
+  box-shadow: 3px 3px 0 var(--px-ink, var(--border));
+  opacity: 0;
+  transition: opacity .2s ease, transform .2s ease;
+}
+
+.ad-bubble {
+  left: 84%;
+  top: 40px;
+  transform: translateY(6px) scale(.95);
+  transform-origin: left bottom;
+}
+.ad-bubble::after {
+  content: "";
+  position: absolute;
+  left: -7px;
+  bottom: 9px;
+  width: 10px;
+  height: 10px;
+  background: var(--panel);
+  border-left: 2px solid var(--px-ink, var(--border));
+  border-bottom: 2px solid var(--px-ink, var(--border));
+  transform: rotate(45deg);
+}
+
+/* 左边小人的气泡：浮在它头顶，层级高于卡片，避免被裁掉 */
+.ad-pet-bubble {
+  left: 50%;
+  bottom: calc(100% + 10px);
+  z-index: 3;
+  transform: translateX(-50%) translateY(6px) scale(.95);
+  transform-origin: center bottom;
+}
+.ad-pet-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: var(--panel);
+  border-right: 2px solid var(--px-ink, var(--border));
+  border-bottom: 2px solid var(--px-ink, var(--border));
+  transform: rotate(45deg);
+}
+
+body.ad-say .ad-bubble {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+body.ad-say .ad-pet-bubble {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+/* ---------------- 吃惊 / 出错：O 型嘴 ---------------- */
+.ad-mouth-o,
+.ad-char-mouth-o {
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+.ad-mouth,
+.ad-char-mouth { transition: opacity .18s ease; }
+
+body.ad-shock:not(.ad-shield) .ad-mouth-o,
+body.ad-error:not(.ad-shield) .ad-mouth-o,
+body.ad-shock:not(.ad-shield) .ad-char-mouth-o,
+body.ad-error:not(.ad-shield) .ad-char-mouth-o {
+  opacity: 1;
+}
+body.ad-shock:not(.ad-shield) .ad-mouth,
+body.ad-error:not(.ad-shield) .ad-mouth,
+body.ad-shock:not(.ad-shield) .ad-char-mouth,
+body.ad-error:not(.ad-shield) .ad-char-mouth {
+  opacity: 0;
+}
+
+/* ---------------- 密码：狗捂眼 + 小人闭眼 ---------------- */
+.ad-paw {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+body.ad-shield .ad-paw {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ad-char-eye { transition: opacity .18s ease; }
+.ad-char-eye-shut { opacity: 0; transition: opacity .18s ease; }
+body.ad-shield .ad-char-eye { opacity: 0; }
+body.ad-shield .ad-char-eye-shut { opacity: 1; }
+
+/* ---------------- 出错抖动 ---------------- */
+@keyframes adShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+body.ad-error .auth-wrap { animation: adShake .4s ease; }
+
+/* ---------------- 密码明文切换按钮 ---------------- */
+.auth-panel .field { position: relative; }
+#password { padding-right: 54px; }
+.ad-pw-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--accent);
+  background: transparent;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.ad-pw-toggle:hover { border-color: var(--accent); }
+
+/* ---------------- 注册人机验证弹窗 ---------------- */
+.ad-captcha {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(6, 10, 16, .55);
+}
+.ad-captcha.open { display: flex; }
+
+.ad-cap-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 22px;
+  background: var(--panel);
+  color: var(--text);
+  border: 4px solid var(--px-ink, var(--border));
+  box-shadow: 8px 8px 0 var(--px-ink, rgba(0, 0, 0, .4));
+}
+.ad-cap-title { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.ad-cap-desc { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+.ad-cap-q {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: var(--font-pixel, inherit);
+}
+.ad-cap-input {
+  width: 82px;
+  padding: 7px 9px;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--border);
+  outline: none;
+  transition: .15s;
+}
+.ad-cap-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.ad-cap-err {
+  min-height: 18px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--danger);
+}
+.ad-cap-actions { display: flex; gap: 10px; margin-top: 12px; }
+.ad-cap-btn {
+  flex: 1;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  border: 2px solid var(--px-ink, var(--border));
+}
+.ad-cap-ok { background: var(--accent); color: var(--accent-contrast); box-shadow: 3px 3px 0 var(--px-ink, var(--border)); }
+.ad-cap-ok:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--px-ink, var(--border)); }
+.ad-cap-cancel { background: var(--panel2); color: var(--text); }
+
+/* ---------------- 小屏 ---------------- */
+@media (max-width: 760px) {
+  /* body 原本 height:100vh + overflow:hidden，单栏卡片放不下时顶部会被裁且无法滚动 */
+  body.auth-body {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+    padding-top: 132px; /* 给卡片上沿的小狗留出完整空间 */
+  }
+  .ad-dog { width: 130px; }
+  .ad-bubble {
+    left: auto;
+    right: calc(100% + 6px);
+    top: 34px;
+  }
+  .ad-bubble::after { display: none; }
+}
+
+/* 手机窄屏：品牌区变矮后同步收紧小狗占位，避免首屏仍被大段留白占掉 */
+@media (max-width: 520px) {
+  body.auth-body { padding-top: 108px; }
+  .ad-dog { width: 112px; }
+}
+@media (max-width: 360px) {
+  body.auth-body { padding-top: 96px; }
+  .ad-dog { width: 100px; }
+}
+
+/* ---------------- 系统要求减少动态 ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  .ad-dog-inner,
+  .ad-bubble,
+  .ad-pet-bubble,
+  .ad-mouth,
+  .ad-mouth-o,
+  .ad-char-mouth,
+  .ad-char-mouth-o,
+  .ad-char-eye,
+  .ad-char-eye-shut,
+  .ad-paw {
+    transition-duration: .001ms !important;
+  }
+  body.ad-error .auth-wrap { animation: none; }
+}

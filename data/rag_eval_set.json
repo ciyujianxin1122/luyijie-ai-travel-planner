@@ -1,0 +1,29 @@
+{
+  "note": "RAG 检索与拒答评测集：expected 为空表示知识库未覆盖、应当拒答的问题",
+  "cases": [
+    {"id": 1, "question": "护照有效期不足六个月还能出境吗", "expected": ["01-签证与证件.md"]},
+    {"id": 2, "question": "日本旅游签证需要准备哪些材料", "expected": ["01-签证与证件.md"]},
+    {"id": 3, "question": "高铁票提前几天开始发售", "expected": ["02-交通与出行.md"]},
+    {"id": 4, "question": "廉价航空的托运行李额度怎么算", "expected": ["02-交通与出行.md"]},
+    {"id": 5, "question": "旅途第一天吃太重辣肠胃不舒服怎么预防", "expected": ["03-美食与饮食安全.md"]},
+    {"id": 6, "question": "逛夜市小吃街怎么避开宰客和卫生问题", "expected": ["03-美食与饮食安全.md"]},
+    {"id": 7, "question": "去高原地区怎么预防高原反应", "expected": ["04-行李应急与安全.md"]},
+    {"id": 8, "question": "旅行保险应该怎么买", "expected": ["04-行李应急与安全.md"]},
+    {"id": 9, "question": "三亚几月份去最合适", "expected": ["05-目的地城市与季节指南.md"]},
+    {"id": 10, "question": "厦门台风季集中在几月", "expected": ["05-目的地城市与季节指南.md"]},
+    {"id": 11, "question": "订酒店时怎么避免到店被换房或者踩坑", "expected": ["06-住宿选择与订房避坑.md"]},
+    {"id": 12, "question": "民宿和酒店怎么选", "expected": ["06-住宿选择与订房避坑.md"]},
+    {"id": 13, "question": "旅行预算在交通住宿餐饮上怎么分配", "expected": ["07-预算规划与省钱技巧.md"]},
+    {"id": 14, "question": "两个人去厦门玩三天大概花多少钱", "expected": ["07-预算规划与省钱技巧.md"]},
+    {"id": 15, "question": "带老人旅行要注意什么", "expected": ["08-特殊人群与主题游.md"]},
+    {"id": 16, "question": "带两岁宝宝坐飞机有什么规定", "expected": ["08-特殊人群与主题游.md"]},
+    {"id": 17, "question": "怎么用Python写一个网页爬虫", "expected": []},
+    {"id": 18, "question": "明天股票会涨吗", "expected": []},
+    {"id": 19, "question": "怎么写一份优秀的求职简历", "expected": []},
+    {"id": 20, "question": "考研数学应该怎么复习", "expected": []},
+    {"id": 21, "question": "上一届世界杯冠军是谁", "expected": []},
+    {"id": 22, "question": "怎么自己组装一台台式电脑", "expected": []},
+    {"id": 23, "question": "英语口语怎么练才能进步", "expected": []},
+    {"id": 24, "question": "第一次养猫需要准备什么", "expected": []}
+  ]
+}
